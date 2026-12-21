@@ -8,7 +8,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="locked">
+<div id="gate" class="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <img src="assets/logo.png" alt="" class="gate-logo" onerror="this.remove()">
+    <div class="gate-t">Quakes II Analysis Hub</div>
+    <div class="gate-s">Enter the password to continue</div>
+    <input id="gatePw" type="password" placeholder="Password" aria-label="Password" autofocus>
+    <button type="submit" class="gate-btn">Enter</button>
+    <div id="gateErr" class="gate-err" role="alert"></div>
+  </form>
+</div>
 <header class="top">
   <div class="brand">
     <img src="assets/logo.png" alt="" class="logo" onerror="this.style.display='none'">

@@ -4,12 +4,14 @@ Usage (from the repo root):  python app/build_data.py
 Pulls public data from the American Soccer Analysis API (cached in app/cache/),
 joins it with the readiness scores in data/next_pro_2026_scored.csv and writes app/data.js.
 """
+import warnings; warnings.filterwarnings("ignore")
 import json, os, sys, time, urllib.request, pandas as pd, numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE)
 CACHE=os.path.join(HERE,"cache"); os.makedirs(CACHE,exist_ok=True)
 RAW=RAW2=CACHE; OUT=os.path.join(HERE,"data.js")
 API="https://app.americansocceranalysis.com/api/v1"
 T="Oa5wDy8q14"  # San Jose Earthquakes II
+T_MLS="0KPqjA456v"  # San Jose Earthquakes (first team)
 def fetch(path, fname):
     fp=os.path.join(CACHE,fname)
     if not os.path.exists(fp):
@@ -20,6 +22,7 @@ def fetch(path, fname):
     return fp
 for lgn in ["mlsnp","mls"]:
     fetch(f"/{lgn}/players",f"{lgn}_players.json"); fetch(f"/{lgn}/teams",f"{lgn}_teams.json")
+for ep in ["goals-added","xpass"]: fetch(f"/mls/players/{ep}?season_name=2026",f"mls_{ep}_2026.json")
 for s in range(2022,2027):
     fetch(f"/mls/players/xgoals?season_name={s}",f"mls_xgoals_{s}.json")
     for ep in ["xgoals","xpass","goals-added"]: fetch(f"/mlsnp/players/{ep}?season_name={s}",f"mlsnp_{ep}_{s}.json")
@@ -110,6 +113,98 @@ for s in range(2022,2027):
             career.setdefault(r.player_id,[]).append(dict(season=s,league="MLS NEXT Pro" if lgname=="mlsnp" else "MLS",team=tm.get("team_short_name",""),abbr=tm.get("team_abbreviation",""),
               min=int(r.minutes_played),goals=int(r.goals),assists=int(r.primary_assists),xg=round(float(r.xgoals),2),xa=round(float(r.xassists),2),
               gp=None if lgname=="mls" or pd.isna(r.get("g_total",np.nan)) else round(float(r.g_total),2)))
+
+# ---- league ranking: position-weighted composite of percentiles
+KEY={"CB":["g_interrupting","g_passing","pcoe","pass_pct","g_total"],
+     "FB":["g_passing","g_dribbling","g_interrupting","xa","g_total"],
+     "DM":["g_passing","g_interrupting","pcoe","touch","g_total"],
+     "CM":["g_passing","g_receiving","xa","kp","g_total"],
+     "AM":["xa","kp","xg","g_receiving","g_total"],
+     "W":["xg","xa","g_dribbling","kp","g_total"],
+     "ST":["xg","goals","shots","g_receiving","g_total"]}
+qual=qual.copy()
+for pos,ks in KEY.items():
+    idx=qual.general_position==pos
+    qual.loc[idx,"composite"]=np.mean([qual.loc[idx,"m_"+k].rank(pct=True) for k in ks],axis=0)*100
+qual["pos_rank"]=qual.groupby("general_position").composite.rank(ascending=False,method="min")
+outq=qual[qual.composite.notna()].copy()
+outq["all_rank"]=outq.composite.rank(ascending=False,method="min")
+outq["player_name"]=outq.player_id.map(pd.concat([bio.player_name,mbio.player_name]).groupby(level=0).first())
+boards={}
+for pos,g in outq.groupby("general_position"):
+    g=g.sort_values("composite",ascending=False)
+    boards[pos]=dict(n=len(g),keys=KEY[pos],rows=[dict(id=r.player_id,name=r.player_name,team=np_teams.get(r.team_id,{}).get("team_short_name",""),me=r.team_id==T,
+        score=round(float(r.composite),1),min=int(r.minutes_played),rank=int(r.pos_rank)) for r in g.itertuples()])
+rankinfo={r.player_id:dict(pos_rank=int(r.pos_rank),pos_n=int((outq.general_position==r.general_position).sum()),score=round(float(r.composite),1),
+    all_rank=int(r.all_rank),all_n=len(outq)) for r in outq[outq.team_id==T].itertuples()}
+
+# ---- what is holding him back: counterfactual analysis on the stats-only readiness model
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+H=pd.read_csv(os.path.join(ROOT,"data","next_pro_history_2022_2025.csv"))
+def prep(d):
+    d=d.copy(); d["age2"]=(d.age-21)**2
+    for p in ["FB","DM","CM","W","ST"]: d["pos_"+p]=(d.general_position==p).astype(int)
+    d["pos_CM"]=d.pos_CM|(d.general_position=="AM").astype(int); return d
+POSF=["pos_FB","pos_DM","pos_CM","pos_W","pos_ST"]
+ADV=["gplus_total_p90","gplus_passing_p90","gplus_receiving_p90","gplus_dribbling_p90","gplus_shooting_p90","gplus_interrupting_p90","xassists_p90","passes_completed_over_expected_p100","share_team_touches"]
+PERF=["age","age2","minutes_played","min_per_game"]+POSF+ADV
+H=prep(H); H[ADV]=H[ADV].fillna(0)
+perf=make_pipeline(StandardScaler(),LogisticRegression(C=0.3,max_iter=2000)).fit(H[PERF],H.y)
+LEVERS={"min_per_game":"Minutes per game (coach trust)","gplus_passing_p90":"Passing value","gplus_receiving_p90":"Receiving in dangerous areas",
+        "gplus_dribbling_p90":"Carrying and dribbling","gplus_shooting_p90":"Finishing value","gplus_interrupting_p90":"Defensive actions",
+        "xassists_p90":"Chance creation (xA)","passes_completed_over_expected_p100":"Passing accuracy vs expected","share_team_touches":"Involvement (share of team touches)"}
+grpkey=lambda p:"CM" if p=="AM" else p
+H["grp"]=H.general_position.map(grpkey)
+BENCH=H[H.y==1].groupby("grp")[list(LEVERS)].mean()
+BN=H[H.y==1].groupby("grp").size()
+cur=prep(sc.reset_index()); cur[ADV]=cur[ADV].fillna(0); cur=cur.set_index("player_id")
+def holding(pid):
+    if pid not in cur.index: return None
+    r=cur.loc[[pid]].iloc[[0]]; pos=grpkey(r.general_position.iloc[0])
+    if pos not in BENCH.index: return None
+    base=float(perf.predict_proba(r[PERF])[0,1]); out=[]; allx=r.copy()
+    for f,lab in LEVERS.items():
+        b=float(BENCH.loc[pos,f]); v=float(r[f].iloc[0]); x=r.copy()
+        if v<b:
+            x[f]=b; allx[f]=b
+            if f.startswith("gplus_"): x["gplus_total_p90"]+=b-v; allx["gplus_total_p90"]+=b-v
+        dp=float(perf.predict_proba(x[PERF])[0,1])-base
+        out.append(dict(key=f,label=lab,v=round(v,4),bench=round(b,4),gap=round(b-v,4),dp=round(dp,4)))
+    allp=float(perf.predict_proba(allx[PERF])[0,1])
+    out.sort(key=lambda d:-d["dp"])
+    return dict(base=round(base,4),all=round(allp,4),levers=out,bench_n=int(BN.get(pos,0)),grp=pos)
+chk=[(pid,holding(pid)["base"],float(sc.loc[pid].p_perf) if not isinstance(sc.loc[pid],pd.DataFrame) else float(sc.loc[pid].iloc[0].p_perf)) for pid in list(lg[lg.team_id==T].player_id)[:4] if holding(pid)]
+print("model check (refit vs saved p_perf):",chk)
+
+# ---- first team (MLS) regulars by position
+def mls_table(s=2026):
+    xg=pd.DataFrame(L(f"{RAW}/mls_xgoals_{s}.json")); xg["team_id"]=xg.team_id.map(tid)
+    xp=pd.DataFrame(L(f"{RAW}/mls_xpass_{s}.json"))[["player_id","pass_completion_percentage","passes_completed_over_expected_p100","share_team_touches","count_games"]]
+    xp=xp.groupby("player_id").first().reset_index()
+    g=gplus_df(L(f"{RAW}/mls_goals-added_{s}.json")).drop(columns=["minutes_played","general_position","team_id"]).groupby("player_id").sum().reset_index()
+    xg=xg.groupby(["player_id","team_id","general_position"],as_index=False).sum(numeric_only=True)
+    return xg.merge(xp,on="player_id",how="left").merge(g,on="player_id",how="left")
+mt=mls_table()
+for k,(lab,f,p90) in METRICS.items():
+    v=f(mt).astype(float); mt["m_"+k]=v/mt.minutes_played*90 if p90 else v
+ft=mt[(mt.team_id==T_MLS)].copy()
+ft["player_name"]=ft.player_id.map(pd.concat([mbio.player_name,bio.player_name]).groupby(level=0).first())
+def mage(pid):
+    b=mbio.loc[pid] if pid in mbio.index else None
+    return None if b is None or not isinstance(b.get("birth_date"),str) else round((pd.Timestamp("2026-07-01")-pd.Timestamp(b["birth_date"])).days/365.25,1)
+first_team={}
+for pos,g in ft.groupby("general_position"):
+    reg=g[g.minutes_played>=900]
+    if len(reg)==0: reg=g[g.minutes_played>=450]
+    if len(reg)==0: continue
+    reg=reg.sort_values("minutes_played",ascending=False)
+    first_team[pos]=dict(players=[dict(id=r.player_id,name=r.player_name,age=mage(r.player_id),min=int(r.minutes_played),games=None if pd.isna(r.count_games) else int(r.count_games),
+        goals=int(r.goals),ast=int(r.primary_assists),m={k:None if pd.isna(getattr(r,"m_"+k)) else round(float(getattr(r,"m_"+k)),3) for k in METRICS}) for r in reg.itertuples()],
+        avg={k:round(float(reg["m_"+k].mean()),3) for k in METRICS})
+print("first team positions:",{k:len(v["players"]) for k,v in first_team.items()})
+
 # ---- build players
 names=pd.concat([bio.player_name,mbio.player_name]); names=names[~names.index.duplicated()]
 lg['player_name']=lg.player_id.map(names)
@@ -147,7 +242,7 @@ for _,r in sj.sort_values("minutes_played",ascending=False).iterrows():
         mls_min=int(s_["mls_min"]) if s_ is not None else 0,
         ready=None if s_ is None else dict(p=round(float(s_.p_ready),3),lo=round(float(s_.p_lo),3),hi=round(float(s_.p_hi),3),perf=round(float(s_.p_perf),3)),
         agepeer=None if yv is None else dict(gp=yv["g_pct_age"],mpg=yv["mpg_pct_age"],score=yv["score_pct_age"],n=yv["peers"]),
-        enough=bool(r.minutes_played>=450),
+        enough=bool(r.minutes_played>=450),rank=rankinfo.get(pid),hold=holding(pid),
         metrics=met,matches=mlist,career=sorted(career.get(pid,[]),key=lambda c:(c["season"],c["league"]))))
 # ---- team
 tx={s:{t["team_id"]:t for t in L(f"{RAW2}/teams_xgoals_{s}.json")} for s in [2025,2026]}
@@ -171,7 +266,7 @@ data=dict(meta=dict(season=S,team="San Jose Earthquakes II",league="MLS NEXT Pro
   team=dict(record=rec,games=int(me.count_games),gf=int(me.goals_for),ga=int(me.goals_against),xgf=round(float(me.xgoals_for),1),xga=round(float(me.xgoals_against),1),points=int(me.points),
             cards=team_cards,gplus=gpt,results=form,
             table=[dict(team=np_teams[t].get("team_short_name"),pts=int(x["points"]),gp=int(x["count_games"]),xgd=round(x["xgoal_difference"],1),me=t==T) for t,x in sorted(tx[S].items(),key=lambda kv:-kv[1]["points"]/kv[1]["count_games"]) if t in np_teams]),
-  model=dict(auc=0.873,auc2=0.829,base=0.088),
+  model=dict(auc=0.873,auc2=0.829,base=0.088),boards=boards,first_team=first_team,key=KEY,levers=LEVERS,
   players=players)
 js=json.dumps(data,separators=(",",":"),default=lambda o: None if (isinstance(o,float) and np.isnan(o)) else (o.item() if hasattr(o,"item") else str(o)))
 open(OUT,"w").write("window.DATA="+js+";")

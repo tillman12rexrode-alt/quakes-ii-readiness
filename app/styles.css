@@ -122,3 +122,78 @@ svg text{fill:var(--mut);font:12px Inter,sans-serif}
 select{background:#0b111a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px}
 .empty{color:var(--mut);padding:24px;text-align:center}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* password gate */
+.gate{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 120% at 50% 0%,#123a6b,#0a0f17 60%,#06080b);padding:20px}
+body:not(.locked) .gate{display:none}
+body.locked>header,body.locked>main,body.locked>footer{display:none}
+.gate-card{width:min(360px,100%);background:#0e1520cc;border:1px solid #1f3d63;border-radius:16px;padding:28px 24px;text-align:center;box-shadow:0 20px 60px #0008}
+.gate-logo{height:96px;margin-bottom:10px;filter:drop-shadow(0 4px 12px #0009)}
+.gate-t{font:700 28px/1 var(--hd);text-transform:uppercase;letter-spacing:.6px}
+.gate-s{color:var(--mut);font-size:13px;margin:6px 0 18px}
+#gatePw{width:100%;background:#0b111a;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:12px;font-size:16px;text-align:center}
+#gatePw:focus{outline:2px solid var(--blue2);outline-offset:1px}
+.gate-btn{width:100%;margin-top:10px;border:0;background:var(--blue);color:#fff;border-radius:8px;padding:12px;font:700 18px/1 var(--hd);text-transform:uppercase;letter-spacing:.6px;min-height:44px}
+.gate-btn:hover{background:#1a7de0}
+.gate-err{color:#ff7b82;font-size:13px;min-height:18px;margin-top:10px}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+/* summary tiles, lists */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.tile .v{font:700 34px/1.05 var(--hd);margin-top:4px}
+.tile .v small{font:600 16px var(--hd);color:var(--mut);margin-left:4px}
+.tile .s{font-size:12px;color:var(--mut)}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.sw{grid-template-columns:1fr}}
+.sw h4{margin:0 0 8px;font:600 15px/1 var(--hd);text-transform:uppercase;letter-spacing:.5px}
+.sw ul{list-style:none;margin:0;padding:0}
+.sw li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:6px;background:#0f151e;margin-bottom:5px}
+.sw li b{font:700 16px/1 var(--hd)}
+details.more{margin-top:14px}
+details.more summary{cursor:pointer;color:var(--blue2);font-weight:600;padding:6px 0}
+.filterbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.filterbar .lbl{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.4px;margin-right:4px}
+.filterbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.rankbadge{display:inline-block;background:#2a1f05;color:#f2b134;border:1px solid #5c4410;border-radius:6px;padding:2px 8px;font:700 14px/1.4 var(--hd);letter-spacing:.4px;margin-left:6px}
+.ftcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.ftcard{display:flex;gap:10px;align-items:center;background:#0f151e;border:1px solid var(--line);border-radius:10px;padding:10px}
+.ftcard .nm{font-weight:700}.ftcard .sub{color:var(--mut);font-size:12px}
+.ftcard.near{border-color:var(--amber)}
+.cmpbar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 9em;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #1b2431}
+.cmpbar .b2{display:grid;gap:4px}
+.cmpbar .num{text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mut)}
+.cmpbar .num b{color:var(--ink);font-size:14px}
+.lever{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 5em;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #1b2431}
+.lever .n{font-weight:600}.lever .n small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.lever .num{text-align:right;font:700 17px/1 var(--hd);color:var(--amber)}
+/* report */
+.report{max-width:900px;margin:0 auto;background:#f7f8fa;color:#1a2230;border-radius:12px;padding:34px 40px;line-height:1.55}
+.report h1{margin:0;font:700 34px/1.05 var(--hd);text-transform:uppercase;color:#0b1d33}
+.report h2{font:700 19px/1.1 var(--hd);text-transform:uppercase;letter-spacing:.6px;color:#0f6fd1;margin:26px 0 8px;padding-bottom:5px;border-bottom:2px solid #dbe3ee}
+.report .rh{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;border-bottom:4px solid #0f6fd1;padding-bottom:14px}
+.report .rh img{height:64px}
+.report .meta{color:#5b6878;font-size:13px;margin-top:6px}
+.report table{font-size:13px}.report th{color:#5b6878;border-color:#dbe3ee}.report td{border-color:#e6ebf2}
+.report .good{color:#138a4e!important}.report .bad{color:#c4222b!important}
+.report .rt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.report .rt div{background:#fff;border:1px solid #dbe3ee;border-radius:8px;padding:10px 12px}
+.report .rt b{display:block;font:700 26px/1.1 var(--hd);color:#0b1d33}
+.report .rt span{font-size:12px;color:#5b6878}
+.report ol,.report ul{padding-left:20px;margin:6px 0}
+.report li{margin-bottom:4px}
+.report .fine{font-size:12px;color:#6b7787}
+.report .bar{height:10px;background:#e6ebf2;border-radius:5px;position:relative}
+.report .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#0f6fd1}
+.rtools{display:flex;justify-content:flex-end;gap:8px;max-width:900px;margin:0 auto 10px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:600;min-height:38px}
+.btn:hover{border-color:var(--blue2)}
+@media print{
+  body{background:#fff}
+  .top,.list,.phead,.tabs,.foot,.rtools,.tip{display:none!important}
+  #viewRoster{display:block}
+  main{padding:0}
+  .report{max-width:none;border-radius:0;padding:0}
+}

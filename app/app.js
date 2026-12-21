@@ -11,6 +11,24 @@ const GROUP = {GK:'GK',CB:'DEF',FB:'DEF',DM:'MID',CM:'MID',AM:'MID',W:'ATT',ST:'
 const POSNAME = {GK:'Goalkeeper',CB:'Center back',FB:'Fullback',DM:'Defensive mid',CM:'Central mid',AM:'Attacking mid',W:'Winger',ST:'Striker'};
 const GCOL = {GK:'#f2b134',DEF:'#3b9bff',MID:'#2fbf71',ATT:'#e0323c'};
 const players = D.players;
+const PCOL = {'p-hi':'#36d27f','p-md':'#e8d34a','p-lo':'#f08a3c','p-vl':'#ef4d4d'};
+const pcolor = p => PCOL[pcls(p)] || '#5d6b7c';
+const topPct = r => Math.max(1, Math.ceil(r.pos_rank / r.pos_n * 100));
+const rankLbl = r => topPct(r) <= 50 ? 'Top ' + topPct(r) + '%' : 'Bottom ' + Math.max(1, Math.ceil((r.pos_n - r.pos_rank + 1) / r.pos_n * 100)) + '%';
+const ord = n => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th');
+const keysFor = pos => D.key[pos] || ['g_total', 'pass_pct', 'pcoe', 'touch'];
+
+// ---------- password gate (keeps casual visitors out; the data itself is public)
+const GATE = 'c0239d74';
+const fnv = str => { let h = 0x811c9dc5; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+const unlock = () => document.body.classList.remove('locked');
+if (sessionStorage.getItem('qh_ok') === '1') unlock();
+$('gateForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('gatePw').value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (fnv(v) === GATE) { sessionStorage.setItem('qh_ok', '1'); unlock(); }
+  else { $('gateErr').textContent = 'Wrong password. Try again.'; const c = $('gateForm'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('gatePw').select(); }
+});
 const byId = Object.fromEntries(players.map(p => [p.id, p]));
 const initials = n => n.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const avatar = (p, s) => `<div class="av" style="width:${s}px;height:${s}px;font-size:${Math.round(s * .38)}px;position:relative">${esc(initials(p.name))}<img src="assets/players/${esc(p.id)}.jpg" alt="" style="position:absolute;inset:0" onerror="this.remove()"></div>`;
@@ -116,19 +134,22 @@ function lineChart(el, series, xs, opts) {
 }
 
 // ---------- TEAM VIEW
-let teamN = 10, leaderKey = 'g_total';
+let teamN = 10, leaderKey = 'g_total', tpos = 'All';
+const inPos = p => tpos === 'All' || GROUP[p.pos] === tpos || p.pos === tpos;
 function renderTeam() {
   const t = D.team, c = t.cards;
   const kp = (label, k, better = 'high', dec = 2) => {
     const x = c[k], good = better === 'high' ? x.v >= x.lg : x.v <= x.lg;
     return `<div class="kpi"><div class="l">${label}</div><div class="v ${good ? 'good' : 'bad'}">${(+x.v).toFixed(dec)}</div><div class="s">Rank <b>${x.rank}</b> of ${x.of} · league ${(+x.lg).toFixed(dec)}</div></div>`;
   };
-  const ready = players.filter(p => p.ready && p.enough && p.pos !== 'GK').sort((a, b) => b.ready.p - a.ready.p);
-  const mx = Math.max(...ready.map(p => p.ready.hi)) * 1.05;
-  const outfield = players.filter(p => p.enough && p.pos !== 'GK');
+  const ready = players.filter(p => p.ready && p.enough && p.pos !== 'GK' && inPos(p)).sort((a, b) => b.ready.p - a.ready.p);
+  const mx = Math.max(.1, ...ready.map(p => p.ready.hi)) * 1.05;
+  const rk = players.filter(p => p.rank && inPos(p)).sort((a, b) => a.rank.pos_rank / a.rank.pos_n - b.rank.pos_rank / b.rank.pos_n);
+  const posBtns = ['All', 'DEF', 'MID', 'ATT', '|', 'GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+  const outfield = players.filter(p => p.enough && p.pos !== 'GK' && inPos(p));
   const L = {g_total:'Goals added /90', xg:'xG /90', xa:'xA /90', goals:'Goals /90', pcoe:'Passing over expected'};
   const lead = outfield.filter(p => p.metrics[leaderKey].v != null).sort((a, b) => b.metrics[leaderKey].v - a.metrics[leaderKey].v).slice(0, 8);
-  const lmax = Math.max(...lead.map(p => Math.abs(p.metrics[leaderKey].v))) || 1;
+  const lmax = Math.max(0, ...lead.map(p => Math.abs(p.metrics[leaderKey].v))) || 1;
   const gnames = {passing:'Passing',receiving:'Receiving',dribbling:'Dribbling',shooting:'Shooting',interrupting:'Defending',fouling:'Fouling',claiming:'GK claiming',shotstopping:'GK shot stopping'};
   const gp = Object.entries(t.gplus).map(([k, v]) => ({label: gnames[k] || k, v: v.v, tip: `${gnames[k] || k}: goals added for minus against, season total`}));
   const gext = Math.max(...gp.map(r => Math.abs(r.v))) || 1;
@@ -140,11 +161,17 @@ function renderTeam() {
       <div class="rec"><div>${t.record.W}<small>Wins</small></div><div>${t.record.D}<small>Draws</small></div><div>${t.record.L}<small>Losses</small></div><div>${t.points}<small>Points</small></div></div></div></div>
     <div class="kpis">${kp('Points per game', 'points_pg')}${kp('Goals for per game', 'goals_for_pg')}${kp('Goals against per game', 'goals_against_pg', 'low')}${kp('xG for per game', 'xgoals_for_pg')}${kp('xG against per game', 'xgoals_against_pg', 'low')}${kp('Shots for per game', 'shots_for_pg', 'high', 1)}</div>
   </div>
+  <div class="filterbar" role="group" aria-label="Filter by position"><span class="lbl">Position</span>${posBtns.map(b => b === '|' ? '<span class="sep"></span>' : `<button class="chip ${tpos === b ? 'on' : ''}" data-tp="${b}">${b}</button>`).join('')}
+    <span class="note" style="margin-left:auto">${tpos === 'All' ? 'Showing every player' : `Showing ${tpos} only (${players.filter(inPos).length} players)`}</span></div>
   <div class="grid g2">
     <div class="panel"><div class="ph"><h3>First-team readiness ranking</h3><span class="note">Chance of 500+ MLS min in 2027</span></div>
       <div class="legend" style="margin-bottom:8px"><span style="--c:var(--blue2)">Model estimate</span><span style="--c:#2a4466">80% range</span><span style="--c:transparent;border-left:2px dashed var(--mut)">League base rate 8.8%</span></div>
       ${hbars(ready.map(p => ({id: p.id, label: `${esc(p.name)}<small>${p.pos} · ${Math.floor(p.age)} · ${p.mls_min ? p.mls_min.toLocaleString() + ' MLS min' : 'no MLS min'}</small>`, v: p.ready.p, lo: p.ready.lo, hi: p.ready.hi, txt: pctTxt(p.ready.p), tip: `Range ${pctTxt(p.ready.lo)} to ${pctTxt(p.ready.hi)}`})), mx, {dot: true, mark: D.model.base})}
+      ${ready.length ? '' : '<div class="empty">No players with 450+ minutes at this position.</div>'}
       <p class="note">Logistic regression on 1,933 NEXT Pro player-seasons (AUC ${D.model.auc} on unseen seasons). Click a player to open his profile.</p></div>
+    <div class="panel"><div class="ph"><h3>League ranking by position</h3><span class="note">Where each player ranks in MLS NEXT Pro</span></div>
+      ${rk.length ? hbars(rk.map(p => ({id: p.id, label: `${esc(p.name)}<small>${p.pos} · #${p.rank.pos_rank} of ${p.rank.pos_n} ${p.pos}s</small>`, v: p.rank.score, txt: rankLbl(p.rank), c: GCOL[GROUP[p.pos]], tip: `Position score ${p.rank.score}/100 · #${p.rank.all_rank} of ${p.rank.all_n} outfield players overall`})), 100, {mark: 50}) : '<div class="empty">No ranked players at this position.</div>'}
+      <p class="note">Position score = average league percentile on the five stats that matter most for that position (for example, a center back is judged on defending, passing value, passing over expected, pass % and total goals added). 450+ minutes needed. Dashed line = league average.</p></div>
     <div class="grid" style="align-content:start">
       <div class="panel"><div class="ph"><h3>Results</h3><div class="seg" id="resSeg">${[5, 10, 20, 'all'].map(n => `<button data-n="${n}" class="${teamN == n ? 'on' : ''}">${n === 'all' ? 'Season' : 'Last ' + n}</button>`).join('')}</div></div>
         <div>${res.map(r => `<span class="res ${r.res}" data-tip="${esc(r.date)} · ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${esc(r.score)}">${r.res}</span>`).join('')}</div>
@@ -161,10 +188,12 @@ function renderTeam() {
   document.querySelectorAll('#resSeg button').forEach(b => b.onclick = () => { teamN = b.dataset.n === 'all' ? 'all' : +b.dataset.n; renderTeam(); });
   $('leadSel').onchange = e => { leaderKey = e.target.value; renderTeam(); };
   $('viewTeam').querySelectorAll('[data-open]').forEach(r => r.onclick = () => openPlayer(r.dataset.open));
+  $('viewTeam').querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { tpos = b.dataset.tp; renderTeam(); });
   scatter($('scatter'));
 }
 function scatter(el) {
-  const ps = players.filter(p => p.age);
+  const ps = players.filter(p => p.age && inPos(p));
+  if (!ps.length) { el.innerHTML = '<div class="empty">No players at this position.</div>'; return; }
   const draw = () => {
     const W = el.clientWidth || 500, H = 300, m = {l: 50, r: 14, t: 10, b: 34};
     const ax = [Math.floor(Math.min(...ps.map(p => p.age))) - 1, Math.ceil(Math.max(...ps.map(p => p.age))) + 1], my = Math.max(...ps.map(p => p.min)) * 1.08;
@@ -203,33 +232,161 @@ let formN = 5, cmpWith = '';
 function renderProfile() {
   const p = byId[current];
   if (!p) { $('profile').innerHTML = '<div class="panel empty">Pick a player from the list.</div>'; return; }
-  const tabs = [['overview', 'Overview'], ['compare', 'Comparison'], ['form', 'Recent form'], ['progress', 'Progress'], ['shots', 'Shooting'], ['career', 'Career']];
+  const tabs = [['overview', 'Overview'], ['report', 'Report'], ['firstteam', 'vs First Team'], ['compare', 'Comparison'], ['form', 'Recent form'], ['progress', 'Progress'], ['shots', 'Shooting'], ['career', 'Career']];
   $('profile').innerHTML = `
   <div class="phead">${avatar(p, 92)}
-    <div><h2>${esc(p.name)}</h2><div style="margin-top:6px"><span class="pos">${p.pos}</span> <span class="note">${POSNAME[p.pos] || ''} · Quakes II</span></div>
+    <div><h2>${esc(p.name)}</h2><div style="margin-top:6px"><span class="pos">${p.pos}</span> <span class="note">${POSNAME[p.pos] || ''} · Quakes II</span>${p.rank ? `<span class="rankbadge" data-tip="Position score ${p.rank.score}/100 among ${p.rank.pos_n} NEXT Pro ${p.pos}s with 450+ min">#${p.rank.pos_rank} of ${p.rank.pos_n} ${p.pos}s in the league</span>` : ''}</div>
       <div class="facts"><span>Age <b>${p.age ? Math.floor(p.age) : '–'}</b></span><span>Born <b>${esc(p.birth || '–')}</b></span><span>Nation <b>${esc(p.nat || '–')}</b></span><span>Height <b>${esc(p.height || '–')}</b></span><span>Weight <b>${p.weight ? p.weight + ' lb' : '–'}</b></span></div>
       <div class="facts"><span>Apps <b>${p.games}</b></span><span>Minutes <b>${p.min.toLocaleString()}</b></span><span>Goals <b>${p.goals}</b></span><span>Assists <b>${p.ast}</b></span><span>xG <b>${f2(p.xg)}</b></span><span>xA <b>${f2(p.xa)}</b></span><span>g+ <b>${sgn(p.gp)}</b></span><span>MLS min <b>${p.mls_min.toLocaleString()}</b></span></div></div>
     ${gauge(p.ready && p.enough && p.pos !== 'GK' ? p.ready : null)}</div>
   <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab ${k === tab ? 'on' : ''}" data-t="${k}" role="tab">${l}</button>`).join('')}</div>
   <div id="tabBody"></div>`;
   $('profile').querySelectorAll('.tab').forEach(b => b.onclick = () => { tab = b.dataset.t; renderProfile(); });
-  ({overview, compare, form, progress, shots, career})[tab](p, $('tabBody'));
+  (({overview, report, firstteam, compare, form, progress, shots, career})[tab] || overview)(p, $('tabBody'));
+  $('tabBody').querySelectorAll('[data-goto]').forEach(b => b.onclick = () => { tab = b.dataset.goto; renderProfile(); });
 }
 const lowMin = p => p.enough ? '' : `<p class="note" style="color:var(--amber)">Under 450 minutes this season, so the percentiles are based on a small sample.</p>`;
 
+const fm = (k, v) => v == null ? '–' : (+v).toFixed(k.startsWith('g_') ? 3 : 2);
+const sgm = (k, v) => v == null ? '–' : (v > 0 ? '+' : '') + (+v).toFixed(k.startsWith('g_') ? 3 : 2);
+function strengthsWeak(p) {
+  const ks = Object.keys(D.metrics).filter(k => p.metrics[k].pct != null);
+  const srt = ks.slice().sort((a, b) => p.metrics[b].pct - p.metrics[a].pct);
+  return {top: srt.filter(k => p.metrics[k].pct >= 50).slice(0, 3), low: srt.filter(k => p.metrics[k].pct < 50).reverse().slice(0, 3)};
+}
+function ftData(p) {
+  const ft = D.first_team[p.pos];
+  if (!ft || !ft.players.length) return null;
+  // closest first-team regular: distance on the position's key stats, each scaled by its spread across both squads
+  const keys = keysFor(p.pos);
+  const sd = Object.fromEntries(keys.map(k => {
+    const vs = players.map(x => x.metrics[k].v).concat(ft.players.map(x => x.m[k])).filter(v => v != null);
+    const m = vs.reduce((a, v) => a + v, 0) / vs.length;
+    return [k, Math.sqrt(vs.reduce((a, v) => a + (v - m) ** 2, 0) / vs.length) || 1];
+  }));
+  let near = null, best = Infinity;
+  ft.players.forEach(f => {
+    const d = keys.reduce((a, k) => a + (p.metrics[k].v == null || f.m[k] == null ? 0 : ((p.metrics[k].v - f.m[k]) / sd[k]) ** 2), 0);
+    if (d < best) { best = d; near = f; }
+  });
+  return {ft, near, keys};
+}
+const fmtLever = (k, v) => k === 'min_per_game' ? Math.round(v) + ' min' : k === 'share_team_touches' ? (v * 100).toFixed(1) + '%' : k === 'passes_completed_over_expected_p100' ? sgn(v) + ' per 100' : (+v).toFixed(3) + ' /90';
+
 function overview(p, el) {
-  const m = p.metrics;
-  const peerNote = p.agepeer ? `<div class="panel"><div class="ph"><h3>Against his age group</h3><span class="note">${p.agepeer.n} NEXT Pro players within 1 year of his age</span></div>
-    ${hbars([{label: 'Goals added /90', v: p.agepeer.gp, txt: p.agepeer.gp + 'th'}, {label: 'Minutes per game', v: p.agepeer.mpg, txt: p.agepeer.mpg + 'th'}, {label: 'Stats-only score', v: p.agepeer.score, txt: p.agepeer.score + 'th'}], 100, {mark: 50})}</div>` : '';
-  el.innerHTML = `<div class="grid g2">
-    <div class="panel"><div class="ph"><h3>Profile vs league ${p.pos}s</h3><span class="note">Percentile, 2026 · 50 = average</span></div>${lowMin(p)}
-      ${GROUPS.map(([g, ks]) => `<div class="note" style="margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px">${g}</div><div class="attrs">${ks.map(k => `<div class="attr" data-tip="${esc(D.metrics[k])}: ${f2(m[k].v)} · league ${p.pos} avg ${f2(m[k].lg)}"><span>${esc(D.metrics[k])}</span><b class="${pcls(m[k].pct)}">${m[k].pct ?? '–'}</b></div>`).join('')}</div>`).join('')}
+  const m = p.metrics, keys = keysFor(p.pos), sw = strengthsWeak(p), fd = ftData(p);
+  const tile = (l, v, s) => `<div class="tile"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const li = k => `<li data-tip="${esc(D.metrics[k])}: ${fm(k, m[k].v)} · league ${p.pos} avg ${fm(k, m[k].lg)}"><span>${esc(D.metrics[k])}</span><b style="color:${pcolor(m[k].pct)}">${ord(m[k].pct)}</b></li>`;
+  el.innerHTML = `
+  <div class="tiles">
+    ${p.rank ? tile('League rank', `#${p.rank.pos_rank}<small>of ${p.rank.pos_n}</small>`, `${rankLbl(p.rank)} of NEXT Pro ${(POSNAME[p.pos] || p.pos).toLowerCase()}s`) : tile('League rank', '–', 'Needs 450+ minutes to be ranked')}
+    ${p.rank ? tile('Position score', `${Math.round(p.rank.score)}<small>/100</small>`, `Average percentile on the key ${p.pos} stats`) : tile('Position score', '–', 'Not enough minutes')}
+    ${tile('Readiness', p.ready && p.enough && p.pos !== 'GK' ? pctTxt(p.ready.p) : 'N/A', 'Chance of 500+ MLS minutes in 2027')}
+    ${p.agepeer ? tile('Vs his age group', ord(p.agepeer.score), `Stats-only score vs ${p.agepeer.n} players within a year of his age`) : tile('Vs his age group', '–', 'Not enough minutes')}
+  </div>
+  <div class="grid g2">
+    <div class="panel"><div class="ph"><h3>Key stats for a ${esc((POSNAME[p.pos] || p.pos).toLowerCase())}</h3><span class="note">League percentile · 50 = average</span></div>${lowMin(p)}
+      ${hbars(keys.map(k => ({label: esc(D.metrics[k]), v: m[k].pct ?? 0, txt: m[k].pct == null ? '–' : ord(m[k].pct), c: pcolor(m[k].pct), tip: `${esc(D.metrics[k])}: ${fm(k, m[k].v)} · league ${p.pos} avg ${fm(k, m[k].lg)}`})), 100, {mark: 50})}
+      <div class="sw" style="margin-top:16px"><div><h4 class="good">Strengths</h4><ul>${sw.top.length ? sw.top.map(li).join('') : '<li><span>Nothing above league average yet</span></li>'}</ul></div><div><h4 class="bad">Areas to improve</h4><ul>${sw.low.length ? sw.low.map(li).join('') : '<li><span>Nothing below league average</span></li>'}</ul></div></div>
     </div>
-    <div class="grid" style="align-content:start">
-      <div class="panel"><div class="ph"><h3>Percentile radar</h3></div>${radar([{name: p.name, c: '#3b9bff', vals: RADAR.map(k => m[k].pct)}], RADAR.map(k => SHORT[k]))}</div>
-      <div class="panel"><div class="ph"><h3>Position</h3><span class="note">${POSNAME[p.pos] || p.pos}</span></div>${pitch(p.pos)}</div>
-      ${peerNote}
-    </div></div>`;
+    <div class="panel"><div class="ph"><h3>Percentile radar</h3><span class="note">vs league ${p.pos}s</span></div>${radar([{name: p.name, c: '#3b9bff', vals: RADAR.map(k => m[k].pct)}], RADAR.map(k => SHORT[k]))}</div>
+  </div>
+  ${fd ? `<div class="panel" style="margin-top:14px"><div class="ph"><h3>Snapshot vs Quakes first-team ${p.pos}s</h3><button class="btn" data-goto="firstteam">Full comparison</button></div>
+    <div class="tw"><table><thead><tr><th>Stat</th><th>${esc(p.name)}</th><th>First-team ${p.pos} avg</th><th>Gap</th></tr></thead><tbody>
+    ${keys.map(k => { const v = m[k].v, a = fd.ft.avg[k], d = v != null && a != null ? v - a : null; return `<tr><td>${esc(D.metrics[k])}</td><td><b>${f2(v)}</b></td><td>${f2(a)}</td><td class="${d == null ? '' : d >= 0 ? 'good' : 'bad'}">${d == null ? '–' : sgm(k, d)}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="note">First-team regulars: ${fd.ft.players.map(f => esc(f.name)).join(', ')} (MLS, 2026). Closest statistical match: <b style="color:var(--amber)">${esc(fd.near.name)}</b>.</p></div>` : ''}
+  <details class="more panel" style="margin-top:14px"><summary>Show all stats</summary>
+    ${GROUPS.map(([g, ks]) => `<div class="note" style="margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px">${g}</div><div class="attrs">${ks.map(k => `<div class="attr" data-tip="${esc(D.metrics[k])}: ${fm(k, m[k].v)} · league ${p.pos} avg ${fm(k, m[k].lg)}"><span>${esc(D.metrics[k])}</span><b class="${pcls(m[k].pct)}">${m[k].pct ?? '–'}</b></div>`).join('')}</div>`).join('')}
+  </details>`;
+}
+
+function firstteam(p, el) {
+  const fd = ftData(p);
+  if (!fd) { el.innerHTML = `<div class="panel empty">The Quakes first team has no regular ${esc(p.pos)} with 450+ MLS minutes in ${D.meta.season}.</div>`; return; }
+  const {ft, near} = fd, m = p.metrics;
+  const allKeys = Object.keys(D.metrics);
+  const bar = (k) => {
+    const vals = [m[k].v, ft.avg[k], ...ft.players.map(f => f.m[k])].filter(v => v != null);
+    if (m[k].v == null) return '';
+    const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals) || 1, X = v => (v - lo) / (hi - lo) * 100, z = X(0);
+    const seg = (v, c) => `<div class="trk" style="height:9px"><i style="left:${Math.min(z, X(v))}%;width:${Math.max(Math.abs(X(v) - z), .8)}%;background:${c}"></i>${lo < 0 ? `<span class="mk" style="left:${z}%;border-left-style:solid;border-color:#3a4a5e"></span>` : ''}</div>`;
+    const d = m[k].v - ft.avg[k];
+    return `<div class="cmpbar" data-tip="${esc(D.metrics[k])}<br>${esc(p.name)}: ${fm(k, m[k].v)}<br>First-team avg: ${fm(k, ft.avg[k])}<br>${ft.players.map(f => esc(f.name) + ': ' + fm(k, f.m[k])).join('<br>')}">
+      <div class="n" style="font-weight:600">${esc(D.metrics[k])}</div>
+      <div class="b2">${seg(m[k].v, '#3b9bff')}${seg(ft.avg[k], '#f2b134')}</div>
+      <div class="num"><b>${fm(k, m[k].v)}</b> vs ${fm(k, ft.avg[k])} <span class="${d >= 0 ? 'good' : 'bad'}">${sgm(k, d)}</span></div></div>`;
+  };
+  el.innerHTML = `
+  <div class="panel"><div class="ph"><h3>Quakes first-team ${esc((POSNAME[p.pos] || p.pos).toLowerCase())}s, ${D.meta.season}</h3><span class="note">Regulars: 900+ MLS minutes at ${p.pos}</span></div>
+    <div class="ftcards">${ft.players.map(f => `<div class="ftcard ${f === near ? 'near' : ''}">${avatar(f, 42)}<div><div class="nm">${esc(f.name)}</div><div class="sub">${f.age ? Math.floor(f.age) + ' yrs · ' : ''}${f.min.toLocaleString()} min${f.games ? ' · ' + f.games + ' apps' : ''} · ${f.goals}G ${f.ast}A</div>${f === near ? '<div class="sub" style="color:var(--amber)">Closest statistical match</div>' : ''}</div></div>`).join('')}</div>
+    <p class="note" style="margin:0">Closest match is found by comparing the key ${p.pos} stats, each scaled so no single stat dominates. ${esc(p.name)}'s profile looks most like <b style="color:var(--amber)">${esc(near.name)}</b>.</p></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="panel"><div class="ph"><h3>Key ${p.pos} stats</h3><div class="legend"><span style="--c:#3b9bff">${esc(p.name)}</span><span style="--c:#f2b134">First-team ${p.pos} avg</span></div></div>
+      ${fd.keys.map(bar).join('')}
+      <p class="note">Hover a row to see each first-team player. Per 90 unless noted.</p></div>
+    <div class="panel"><div class="ph"><h3>Every stat</h3></div><div class="tw"><table><thead><tr><th>Stat</th><th>${esc(p.name.split(' ').slice(-1)[0])}</th>${ft.players.map(f => `<th>${esc(f.name.split(' ').slice(-1)[0])}</th>`).join('')}<th>FT avg</th></tr></thead><tbody>
+      ${allKeys.map(k => `<tr><td>${esc(D.metrics[k])}</td><td><b class="${m[k].v == null || ft.avg[k] == null ? '' : m[k].v >= ft.avg[k] ? 'good' : 'bad'}">${fm(k, m[k].v)}</b></td>${ft.players.map(f => `<td>${fm(k, f.m[k])}</td>`).join('')}<td>${fm(k, ft.avg[k])}</td></tr>`).join('')}
+    </tbody></table></div></div>
+  </div>
+  <p class="note" style="margin-top:10px">Read this carefully: MLS is a harder league than NEXT Pro, so the same number means more in MLS. Players who moved up in 2026 lost about 0.04 goals added per 90 on average. A Quakes II player matching or beating the first-team average is a strong sign; being close is still encouraging.</p>`;
+}
+
+function report(p, el) {
+  const m = p.metrics, keys = keysFor(p.pos), sw = strengthsWeak(p), fd = ftData(p), h = p.hold;
+  const pn = (POSNAME[p.pos] || p.pos).toLowerCase(), last = p.name.split(' ').slice(-1)[0];
+  const levers = h ? h.levers.filter(l => l.dp > 0.0005).slice(0, 3) : [];
+  const lmax = Math.max(.001, ...levers.map(l => l.dp));
+  const gxg = p.goals - p.xg, axa = p.ast - p.xa, pc = m.pcoe.v;
+  const verdict = (d, thr, up, down, even) => d == null ? '–' : d > thr ? up : d < -thr ? down : even;
+  const ms = p.matches.filter(x => x.season === D.meta.season).slice(-5), mmin = ms.reduce((a, x) => a + x.min, 0), mgp = ms.reduce((a, x) => a + (x.gp || 0), 0);
+  const ftGaps = fd ? keys.map(k => ({k, d: m[k].v != null && fd.ft.avg[k] != null ? m[k].v - fd.ft.avg[k] : null})).filter(x => x.d != null).sort((a, b) => a.d - b.d) : [];
+  const weakKeys = keys.filter(k => m[k].pct != null && m[k].pct < 40).sort((a, b) => m[a].pct - m[b].pct);
+  const prio = [];
+  levers.forEach(l => prio.push(`<b>${esc(l.label)}</b>: move from ${fmtLever(l.key, l.v)} toward ${fmtLever(l.key, l.bench)}, the average for ${h.grp}s who went on to play MLS minutes.`));
+  weakKeys.slice(0, 2).forEach(k => prio.push(`<b>${esc(D.metrics[k])}</b>: currently ${ord(m[k].pct)} percentile among league ${p.pos}s, a core stat for the position.`));
+  if (ftGaps.length && ftGaps[0].d < 0 && prio.length < 4) prio.push(`<b>Closing the first-team gap in ${esc(D.metrics[ftGaps[0].k])}</b>: ${fm(ftGaps[0].k, m[ftGaps[0].k].v)} vs ${fm(ftGaps[0].k, fd.ft.avg[ftGaps[0].k])} for the Quakes first-team ${p.pos}s.`);
+  if (!p.enough) prio.unshift('<b>Minutes</b>: he needs more NEXT Pro minutes (450+) before the numbers can be trusted.');
+  const summary = [
+    p.rank ? `${esc(p.name)} ranks <b>#${p.rank.pos_rank} of ${p.rank.pos_n}</b> ${pn}s in MLS NEXT Pro on the position score (${rankLbl(p.rank).toLowerCase()}).` : `${esc(p.name)} has ${p.min.toLocaleString()} NEXT Pro minutes this season, below the 450 needed for a league ranking.`,
+    sw.top.length ? `His best areas are ${sw.top.slice(0, 2).map(k => `${esc(D.metrics[k].replace(/^Goals added$/, 'total goals added'))} (${ord(m[k].pct)} percentile)`).join(' and ')}.` : '',
+    p.ready && p.enough && p.pos !== 'GK' ? `The readiness model gives him a <b>${pctTxt(p.ready.p)}</b> chance of 500+ MLS minutes next season, against a league base rate of 8.8%.` : '',
+    levers.length ? `The biggest thing holding him back, according to the model, is <b>${esc(levers[0].label.toLowerCase())}</b>.` : (h ? 'The model does not find a single stat that is holding him back; his statistical profile already matches or beats the typical player who broke through.' : ''),
+    fd ? `His statistical profile is closest to first-team ${p.pos} <b>${esc(fd.near.name)}</b>.` : ''
+  ].filter(Boolean).join(' ');
+  el.innerHTML = `<div class="rtools"><button class="btn" id="printBtn">Print or save as PDF</button></div>
+  <article class="report">
+    <div class="rh"><div><h1>${esc(p.name)}</h1><div class="meta">${esc(POSNAME[p.pos] || p.pos)} · Age ${p.age ? Math.floor(p.age) : '–'} · ${esc(p.nat || '')} · San Jose Earthquakes II · ${D.meta.season} season<br>${p.games} apps · ${p.min.toLocaleString()} minutes · ${p.goals} goals · ${p.ast} assist${p.ast === 1 ? '' : 's'}</div></div><img src="assets/logo.png" alt="" onerror="this.remove()"></div>
+    <h2>Summary</h2><p>${summary}</p>
+    <div class="rt">
+      <div><b>${p.rank ? '#' + p.rank.pos_rank + ' / ' + p.rank.pos_n : '–'}</b><span>League rank among ${p.pos}s</span></div>
+      <div><b>${p.rank ? Math.round(p.rank.score) : '–'}</b><span>Position score out of 100</span></div>
+      <div><b>${p.ready && p.enough && p.pos !== 'GK' ? pctTxt(p.ready.p) : 'N/A'}</b><span>Readiness (500+ MLS min in 2027)</span></div>
+      <div><b>${h ? pctTxt(h.base) : '–'}</b><span>Stats-only score (ignores MLS minutes)</span></div>
+    </div>
+    <h2>Strengths and weaknesses</h2>
+    <table><thead><tr><th>Strengths</th><th>Percentile</th><th style="text-align:left;padding-left:24px">Weaknesses</th><th>Percentile</th></tr></thead><tbody>
+      ${[0, 1, 2].map(i => `<tr><td>${sw.top[i] ? esc(D.metrics[sw.top[i]]) : ''}</td><td class="good">${sw.top[i] ? ord(m[sw.top[i]].pct) : ''}</td><td style="text-align:left;padding-left:24px">${sw.low[i] ? esc(D.metrics[sw.low[i]]) : ''}</td><td class="bad">${sw.low[i] ? ord(m[sw.low[i]].pct) : ''}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="fine">Percentiles compare him with every NEXT Pro ${p.pos} who played 450+ minutes in ${D.meta.season}.</p>
+    <h2>What is holding him back</h2>
+    ${h ? `<p>Method: the stats-only readiness model (logistic regression on ${'1,933'} NEXT Pro player-seasons) is re-run with one of his stats raised to the average of the ${h.bench_n} ${h.grp}s who went on to earn 500+ MLS minutes. The increase in his score shows how much that gap is costing him. His current stats-only score is <b>${pctTxt(h.base)}</b>; closing every gap at once would lift it to <b>${pctTxt(h.all)}</b>.</p>
+      ${levers.length ? levers.map(l => `<div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 5em;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #e6ebf2"><div><b>${esc(l.label)}</b><div class="fine">He is at ${fmtLever(l.key, l.v)}; breakthrough ${h.grp}s averaged ${fmtLever(l.key, l.bench)}</div></div><div class="bar"><i style="width:${l.dp / lmax * 100}%"></i></div><div style="text-align:right;font-weight:700">+${(l.dp * 100).toFixed(1)} pts</div></div>`).join('') : '<p>No stat gap moves his score by more than 0.05 points. His numbers already meet the breakthrough benchmark, so the main lever is opportunity: minutes and MLS exposure.</p>'}` : '<p>Not modeled (goalkeepers and players without enough minutes are left out of the readiness model).</p>'}
+    <h2>Performance vs expected</h2>
+    <table><thead><tr><th>Measure</th><th>Actual</th><th>Expected</th><th>Difference</th><th style="text-align:left;padding-left:16px">Reading</th></tr></thead><tbody>
+      <tr><td>Finishing (goals vs xG)</td><td>${p.goals}</td><td>${f2(p.xg)}</td><td class="${gxg >= 0 ? 'good' : 'bad'}">${sgn(gxg)}</td><td style="text-align:left;padding-left:16px;white-space:normal">${verdict(gxg, 1, 'Scoring more than his chances suggest', 'Underperforming: scoring fewer goals than his chances are worth', 'In line with his chances')}</td></tr>
+      <tr><td>Creating (assists vs xA)</td><td>${p.ast}</td><td>${f2(p.xa)}</td><td class="${axa >= 0 ? 'good' : 'bad'}">${sgn(axa)}</td><td style="text-align:left;padding-left:16px;white-space:normal">${verdict(axa, 1, 'Teammates finishing his chances well', 'Underperforming: his passes create more than the assists show', 'In line with chances created')}</td></tr>
+      <tr><td>Passing (completed vs expected, per 100)</td><td colspan="2"></td><td class="${(pc ?? 0) >= 0 ? 'good' : 'bad'}">${sgn(pc)}</td><td style="text-align:left;padding-left:16px;white-space:normal">${verdict(pc, 1.5, 'Completes more passes than expected for their difficulty', 'Underperforming: completes fewer passes than expected', 'About as accurate as expected')}</td></tr>
+    </tbody></table>
+    ${fd ? `<h2>Gap to the first team</h2><p>Compared with the Quakes first-team ${p.pos}s (${fd.ft.players.map(f => esc(f.name)).join(', ')}), MLS ${D.meta.season}:</p>
+      <table><thead><tr><th>Stat</th><th>${esc(last)}</th><th>First-team avg</th><th>Gap</th></tr></thead><tbody>${keys.map(k => { const d = m[k].v != null && fd.ft.avg[k] != null ? m[k].v - fd.ft.avg[k] : null; return `<tr><td>${esc(D.metrics[k])}</td><td>${fm(k, m[k].v)}</td><td>${fm(k, fd.ft.avg[k])}</td><td class="${d == null ? '' : d >= 0 ? 'good' : 'bad'}">${d == null ? '–' : sgm(k, d)}</td></tr>`; }).join('')}</tbody></table>
+      <p class="fine">MLS is a harder league, so a NEXT Pro number equal to the first-team average is a strong sign.</p>` : ''}
+    <h2>Recent form (last ${ms.length})</h2>
+    <p>${ms.length ? `${ms.reduce((a, x) => a + x.goals, 0)} goals and ${ms.reduce((a, x) => a + x.ast, 0)} assists in ${mmin.toLocaleString()} minutes, xG ${f2(ms.reduce((a, x) => a + x.xg, 0))}, goals added per 90 of ${mmin ? sgn(mgp / mmin * 90) : '–'} (season ${sgn(m.g_total.v)}). Results: ${ms.map(x => x.res).join(' ')}.` : 'No 2026 matches.'}</p>
+    <h2>Development priorities</h2>
+    ${prio.length ? `<ol>${prio.slice(0, 4).map(x => `<li>${x}</li>`).join('')}</ol>` : '<p>Keep doing what he is doing and earn MLS minutes.</p>'}
+    <p class="fine" style="margin-top:22px">Data: American Soccer Analysis public API (MLS NEXT Pro and MLS, ${D.meta.season}). Built ${esc(D.meta.built)}. Models: logistic regression readiness model (AUC ${D.model.auc} on unseen seasons). Public stats cannot see tactics, coaching instructions, injuries or attitude, so treat this as a starting point for a conversation with coaches.</p>
+  </article>`;
+  $('printBtn').onclick = () => print();
 }
 
 function compare(p, el) {
