@@ -4,7 +4,16 @@
 
 Tillman Rexrode, Economics and Statistics, UC Santa Cruz. Independent analysis using public data, not affiliated with the club.
 
-**Interactive report:** https://claude.ai/artifact/7MKBqWjujrWmAByCe3Bop9
+**Live app:** https://tillman12rexrode-alt.github.io/quakes-ii-readiness/
+
+## Quakes II Analysis Hub
+An interactive scouting app for the 2026 Quakes II squad (in `app/`).
+- **Team view:** record and league ranks, first-team readiness ranking, results (last 5/10/20/season), where the team gains and loses value by action type, squad leaders, age vs minutes profile, league table.
+- **Roster view:** every player's profile with percentiles vs league players at his position, a percentile radar, comparison against the Quakes II and league positional averages, head-to-head with a teammate, recent form (last 5/20/season), a progress chart (rolling 5-match goals added and xG+xA per 90), a shooting profile and career stats.
+
+Open `app/index.html` in a browser, or use the live link above. To refresh the data, run `python app/build_data.py`. Player photos are optional: add `app/assets/players/<player_id>.jpg`.
+
+The written model report is in `report/index.html`.
 
 ## Summary
 - **Data:** 4,874 MLS NEXT Pro player-seasons (2022 to 2026) from the American Soccer Analysis public API, covering xG, xPass and Goals Added (g+), joined to MLS minutes.

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quakes II readiness</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f0f8);--mut:light-dark(#4c5d73,#9fb2c8);--sky:#4fb3e8;--or:#ff7a1a;--bar:light-dark(#c9dcea,#2a4561);--line:light-dark(#e2e9f0,#1c3048);--band:light-dark(#4fb3e8,#123a5c);--bandink:light-dark(#0b1a2e,#eef6fc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,50px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{max-width:70ch;margin:.4em 0 1em}
+.top{background:var(--band);color:var(--bandink)}
+.top p{color:var(--bandink);opacity:.9}
+.meta{font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 40px;margin:20px 0 28px}
+.figs div{font-size:14px;max-width:16em}.figs b{display:block;font:700 clamp(30px,4vw,44px)/1 Outfit,sans-serif}
+.panel{background:var(--bg);color:var(--ink);border-radius:14px;padding:clamp(16px,2.5vw,28px)}
+.row{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row small{display:block;color:var(--mut);font-size:13px}
+.trk{position:relative;height:22px}
+.rng{position:absolute;top:7px;height:8px;border-radius:4px;background:var(--bar)}
+.dot{position:absolute;top:3px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--ink);border:2px solid var(--bg)}
+.hot .dot{background:var(--or)}
+.avg{position:absolute;top:0;bottom:0;border-left:1.5px dashed var(--mut)}
+.num{text-align:end;font-variant-numeric:tabular-nums;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:clamp(24px,4vw,56px)}
+.hb{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.hb .t{position:relative;height:18px}
+.hb .z{position:absolute;top:-3px;bottom:-3px;left:50%;border-left:1px solid var(--mut)}
+.hb i{position:absolute;top:2px;height:14px;border-radius:3px;background:var(--bar)}
+.hb i.pos{background:var(--sky)}.hb i.me{background:var(--or)}
+.hb span{position:absolute;top:0;font-size:12px;color:var(--mut);white-space:nowrap}
+select{font:16px Inter,sans-serif;min-height:44px;padding:6px 12px;border-radius:8px;border:1px solid var(--mut);background:var(--bg);color:var(--ink)}
+select:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.note{font-size:13px;color:var(--mut)}
+.alt{background:light-dark(#f2f8fc,#0f1f33)}
+ul{padding-inline-start:1.2em;max-width:72ch}li{margin:.3em 0}
+a{color:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mut);margin:8px 0 0}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px;background:var(--c)}
+</style></head><body>
+<section class="band top"><div class="in">
+<p class="meta">Tillman Rexrode · UC Santa Cruz, Economics and Statistics · December 2026 · Independent analysis using public data</p>
+<h1>Alejandro Cano is the Quakes II player most ready for MLS who hasn't played there yet</h1>
+<p>I built a model on 1,933 MLS NEXT Pro player-seasons from 2022 to 2025 to learn which numbers predict a player getting 500+ MLS minutes the next season, then scored the 2026 Quakes II squad for 2027. The two players already in the first team come out on top. Cano ranks in the 92nd percentile of NEXT Pro center backs for goals added and has the squad's best stats-only score, about 1.7 times the league base rate.</p>
+<div class="figs">
+<div><b>0.873</b>model AUC on seasons it never saw (0.5 = coin flip)</div>
+<div><b>11.6%</b>Quakes II breakthrough rate vs 8.8% across NEXT Pro</div>
+<div><b>8th of 29</b>NEXT Pro clubs for sending players to MLS</div>
+</div>
+<div class="panel">
+<h3>2026 Quakes II: chance of 500+ MLS minutes in 2027</h3>
+<div class="legend"><span style="--c:var(--or)">Already playing MLS minutes</span><span style="--c:var(--ink)">NEXT Pro only</span><span style="--c:var(--bar)">80% bootstrap range</span><span style="--c:transparent;border-left:1.5px dashed var(--mut);padding-left:4px">League base rate 8.8%</span></div>
+<div id="ready"></div>
+<p class="note">Scale runs 0 to 85%. Outfield players with 450+ NEXT Pro minutes in 2026.</p>
+</div>
+</div></section>
+
+<section class="band"><div class="in grid">
+<div>
+<h2>Advanced stats add signal on top of playing time</h2>
+<p>Each model was trained on three seasons and tested on the fourth, rotating through all four. Whether the first team already gives a player minutes is the biggest clue. Adding goals added, touch share and expected assists still lifts accuracy, and a plain logistic regression does as well as gradient boosting, so I kept the one that can be explained.</p>
+<div id="val"></div>
+<p class="note">Bars show AUC. Average precision, which measures how clean the top of the list is, rises from 0.47 to 0.50 with advanced stats. A random list scores 0.09.</p>
+</div>
+<div>
+<h2>Starting, involvement and goals added matter most</h2>
+<p>These are coefficients from the stats-only model, on a standardized scale. Minutes per game, total goals added per 90 and share of team touches push a player's odds up. Total NEXT Pro minutes pushes them down once minutes per game is counted, because players who spend the whole season in NEXT Pro are often the ones who weren't called up.</p>
+<div id="coef"></div>
+<p class="note">The individual g+ parts overlap with the total, so read the total. Position effects are left out of the chart.</p>
+</div>
+</div></section>
+
+<section class="band alt"><div class="in grid">
+<div>
+<h2>Quakes II is an above-average pathway</h2>
+<p>Share of eligible players who reached 500+ MLS minutes the next season, 2022 to 2025, for clubs with 30+ eligible player-seasons. San Jose turned 8 of 69 into MLS contributors. The model expected about 6.8, so the club has promoted slightly more than the numbers alone predicted.</p>
+<div id="clubs"></div>
+</div>
+<div>
+<h2>Player profiles</h2>
+<p>Percentile against every 2026 NEXT Pro player at the same position with 900+ minutes. 50 is average.</p>
+<label for="pick" class="note">Player</label><br><select id="pick"></select>
+<div id="prof" style="margin-top:14px"></div>
+<p id="pnote" class="note"></p>
+</div>
+</div></section>
+
+<section class="band"><div class="in grid">
+<div>
+<h2>The finding holds over two years</h2>
+<p>Academy players often need more than one season, so I reran the test counting 500+ MLS minutes in either of the next two seasons as a success. That covers 2022 to 2024, with 184 successes in 1,413 player-seasons. Advanced stats still add accuracy, and the same three stats lead.</p>
+<div id="two"></div>
+<p class="note">Bars show AUC on unseen seasons. Average precision rises from 0.45 to 0.47.</p>
+</div>
+<div>
+<h2>Academy view: the youngest players against their own age group</h2>
+<p>Each Quakes II player aged 21 and under, compared with every 2026 NEXT Pro outfield player within one year of his age. The stats-only model still works for players 20 and under (AUC 0.83), so these comparisons carry signal. Julian Donnery ranks in the 85th percentile of his age group for goals added. Kaedren Spivey is already above two-thirds of his age group at 17.</p>
+<div id="young"></div>
+<p class="note">Orange: goals added per 90, percentile vs age peers. Blue: minutes per game, percentile vs age peers. 50 is average.</p>
+</div>
+</div></section>
+
+<section class="band alt"><div class="in grid">
+<div>
+<h2>Method</h2>
+<ul>
+<li><b>Data:</b> American Soccer Analysis public API. MLS NEXT Pro xG, xPass and goals added (g+) for 2022 to 2026, plus MLS minutes for every player.</li>
+<li><b>Sample:</b> outfield players with 450+ NEXT Pro minutes and under 1,000 career MLS minutes. That's 1,933 player-seasons with 171 breakthroughs.</li>
+<li><b>Outcome:</b> 500+ MLS minutes the following season.</li>
+<li><b>Model:</b> regularized logistic regression on age, playing time, position and nine advanced stats. It was tested leave-one-season-out, and the uncertainty comes from 300 bootstrap refits.</li>
+<li><b>Code:</b> Python (pandas, scikit-learn) in a Jupyter notebook.</li>
+</ul>
+</div>
+<div>
+<h2>Limitations</h2>
+<ul>
+<li>Moves abroad and USL loans count as misses. Breakthroughs two years later are covered by the two-year check.</li>
+<li>Promotion depends on coaching choices and first-team depth at each position, which the model doesn't see.</li>
+<li>About 170 breakthroughs is a small sample, so read the probabilities as tiers, not exact odds.</li>
+<li>MLS NEXT academy matches have no public advanced stats, so Quakes II is the closest level I could measure.</li>
+<li>Next steps: MLS depth charts by position, and internal academy and tracking data.</li>
+</ul>
+</div>
+</div></section>
+
+<script>
+{
+const D={"clubs": [["Tacoma Defiance", 80, 17, 0.212], ["St. Louis City SC 2", 61, 12, 0.197], ["Atlanta United 2", 56, 10, 0.179], ["New York Red Bulls II", 60, 9, 0.15], ["Philadelphia Union II", 79, 11, 0.139], ["Crown Legacy FC", 60, 8, 0.133], ["Colorado Rapids 2", 78, 10, 0.128], ["San Jose Earthquakes II", 69, 8, 0.116], ["Ventura County FC", 50, 5, 0.1], ["Sporting Kansas City II", 73, 7, 0.096], ["Orlando City B", 68, 6, 0.088], ["New England Revolution II", 68, 6, 0.088], ["Columbus Crew 2", 73, 6, 0.082], ["Austin FC II", 50, 4, 0.08], ["Real Monarchs", 75, 6, 0.08], ["New York City FC II", 67, 5, 0.075], ["Toronto FC II", 71, 5, 0.07], ["Vancouver Whitecaps FC 2", 71, 5, 0.07], ["Houston Dynamo FC 2", 72, 5, 0.069], ["FC Cincinnati 2", 72, 5, 0.069], ["North Texas SC", 80, 5, 0.062], ["Inter Miami CF II", 67, 4, 0.06], ["Chicago Fire FC II", 76, 4, 0.053], ["Minnesota United FC 2", 71, 3, 0.042], ["Los Angeles FC 2", 67, 2, 0.03], ["Huntsville City FC", 58, 1, 0.017], ["Portland Timbers 2", 67, 1, 0.015], ["Carolina Core", 33, 0, 0.0], ["Chattanooga FC", 35, 0, 0.0]], "sj": [{"n": "Jack Jasinski", "pos": "FB", "age": 22.6, "min": 497, "mls": 1429, "g": -0.085, "p": 0.701, "lo": 0.547, "hi": 0.815, "pf": 0.478, "prof": null}, {"n": "Max Floriani", "pos": "CB", "age": 23.4, "min": 579, "mls": 571, "g": -0.016, "p": 0.621, "lo": 0.476, "hi": 0.759, "pf": 0.379, "prof": null}, {"n": "Alejandro Cano", "pos": "CB", "age": 22.1, "min": 2578, "mls": 0, "g": 0.061, "p": 0.082, "lo": 0.055, "hi": 0.111, "pf": 0.146, "prof": [92, 53, 91, 48, 100, 77, 75, 79]}, {"n": "Julian Donnery", "pos": "W", "age": 21.0, "min": 1963, "mls": 0, "g": 0.06, "p": 0.036, "lo": 0.021, "hi": 0.051, "pf": 0.063, "prof": [75, 69, 95, 39, 74, 14, 61, 42]}, {"n": "Edwyn Mendoza", "pos": "CM", "age": 20.2, "min": 1990, "mls": 0, "g": -0.044, "p": 0.033, "lo": 0.02, "hi": 0.045, "pf": 0.068, "prof": [54, 72, 54, 51, 61, 39, 81, 70]}, {"n": "Zachary Bohane", "pos": "W", "age": 22.0, "min": 2550, "mls": 0, "g": 0.033, "p": 0.031, "lo": 0.015, "hi": 0.051, "pf": 0.062, "prof": [66, 11, 85, 5, 86, 100, 26, 94]}, {"n": "Rohan Rajagopal", "pos": "CM", "age": 19.1, "min": 2329, "mls": 0, "g": -0.058, "p": 0.026, "lo": 0.015, "hi": 0.038, "pf": 0.029, "prof": [49, 79, 32, 37, 14, 44, 28, 60]}, {"n": "Tomo Allen", "pos": "ST", "age": 19.0, "min": 1920, "mls": 0, "g": 0.007, "p": 0.025, "lo": 0.015, "hi": 0.033, "pf": 0.039, "prof": [43, 26, 74, 30, 60, 19, 43, 43]}, {"n": "Niklas Dossmann", "pos": "CB", "age": 23.1, "min": 2569, "mls": 0, "g": -0.075, "p": 0.024, "lo": 0.014, "hi": 0.033, "pf": 0.027, "prof": [3, 38, 8, 18, 7, 22, 38, 70]}, {"n": "Kaedren Spivey", "pos": "ST", "age": 17.1, "min": 2245, "mls": 0, "g": -0.016, "p": 0.022, "lo": 0.01, "hi": 0.036, "pf": 0.03, "prof": [32, 49, 19, 36, 62, 81, 32, 83]}, {"n": "Shane De Flores", "pos": "W", "age": 23.5, "min": 2199, "mls": 0, "g": 0.003, "p": 0.013, "lo": 0.007, "hi": 0.018, "pf": 0.021, "prof": [56, 89, 57, 42, 48, 59, 30, 74]}, {"n": "Martin Kwende Jr.", "pos": "FB", "age": 20.6, "min": 1261, "mls": 0, "g": -0.042, "p": 0.012, "lo": 0.007, "hi": 0.016, "pf": 0.01, "prof": [35, 42, 53, 42, 24, 38, 77, 2]}, {"n": "Gabriel Bracken Serra", "pos": "CM", "age": 24.0, "min": 1287, "mls": 0, "g": 0.007, "p": 0.007, "lo": 0.003, "hi": 0.01, "pf": 0.007, "prof": [79, 60, 79, 88, 70, 51, 91, 9]}, {"n": "Diogo Baptista", "pos": "FB", "age": 21.8, "min": 1035, "mls": 0, "g": -0.079, "p": 0.007, "lo": 0.004, "hi": 0.01, "pf": 0.008, "prof": [11, 68, 10, 11, 26, 25, 42, 6]}, {"n": "Jermaine Spivey", "pos": "ST", "age": 20.4, "min": 602, "mls": 0, "g": 0.016, "p": 0.004, "lo": 0.002, "hi": 0.008, "pf": 0.006, "prof": null}], "labels": ["g+ total", "Passing", "Receiving", "Dribbling", "Shooting", "Defending", "xA /90", "Touch share"]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=x=>(x*100).toFixed(x<0.1?1:0)+'%';
+const MAX=0.85;
+document.getElementById('ready').innerHTML=D.sj.map(r=>`<div class="row ${r.mls>0?'hot':''}"><div>${esc(r.n)}<small>${esc(r.pos)}, age ${Math.floor(r.age)} · ${r.min.toLocaleString()} NP min${r.mls?` · ${r.mls.toLocaleString()} MLS min`:''}</small></div><div class="trk"><div class="avg" style="left:${0.088/MAX*100}%"></div><div class="rng" style="left:${r.lo/MAX*100}%;width:${Math.max((r.hi-r.lo)/MAX*100,1)}%"></div><div class="dot" style="left:${r.p/MAX*100}%"></div></div><div class="num">${pct(r.p)}</div></div>`).join('');
+const VAL=[["Age + NEXT Pro minutes",0.774],["Stats only, no MLS minutes",0.818],["Age + all playing time",0.859],["Gradient boosting",0.861],["Readiness model",0.873]];
+document.getElementById('val').innerHTML=VAL.map(([n,v],i)=>`<div class="hb"><div>${n}</div><div class="t"><i class="${i==4?'me':''}" style="left:0;width:${(v-0.5)/0.4*100}%"></i><span style="left:calc(${(v-0.5)/0.4*100}% + 6px)">${v.toFixed(3)}</span></div></div>`).join('');
+const C=[["Minutes per game",0.99],["Total goals added /90",0.593],["Share of team touches",0.581],["g+ receiving /90",0.284],["Expected assists /90",0.219],["Passing over expected",0.107],["g+ dribbling /90",-0.012],["g+ shooting /90",-0.044],["g+ passing /90",-0.117],["g+ defending /90",-0.142],["Age (older)",-0.418],["Total NEXT Pro minutes",-0.604]];
+document.getElementById('coef').innerHTML=C.map(([n,v])=>{const w=Math.abs(v)/1.0*50;return `<div class="hb"><div>${n}</div><div class="t"><div class="z"></div><i class="${v>0?'pos':''}" style="left:${v>0?50:50-w}%;width:${w}%"></i></div></div>`}).join('');
+document.getElementById('clubs').innerHTML=D.clubs.map(([t,n,b,r])=>`<div class="hb"><div>${esc(t)}</div><div class="t"><i class="${/San Jose/.test(t)?'me':''}" style="left:0;width:${r/0.22*85}%"></i><span style="left:calc(${r/0.22*85}% + 6px)">${b} of ${n}</span></div></div>`).join('');
+const sel=document.getElementById('pick'),P=D.sj.filter(r=>r.prof);
+sel.innerHTML=P.map((r,i)=>`<option value="${i}">${esc(r.n)} (${esc(r.pos)})</option>`).join('');
+const show=()=>{const r=P[sel.value];document.getElementById('prof').innerHTML=D.labels.map((l,i)=>`<div class="hb"><div>${l}</div><div class="t"><div class="z"></div><i class="${r.prof[i]>=75?'me':r.prof[i]>=50?'pos':''}" style="left:0;width:${r.prof[i]*0.88}%"></i><span style="left:calc(${r.prof[i]*0.88}% + 6px)">${r.prof[i]}</span></div></div>`).join('');document.getElementById('pnote').textContent=`Readiness ${pct(r.p)} · stats-only score ${pct(r.pf)} · g+ ${r.g>0?'+':''}${r.g.toFixed(3)} per 90 above position average. Orange marks the 75th percentile or higher.`};
+sel.addEventListener('change',show);show();
+const TWO=[["Age + all playing time",0.804],["Stats only, no MLS minutes",0.784],["Readiness model",0.829]];
+document.getElementById('two').innerHTML=TWO.map(([n,v],i)=>`<div class="hb"><div>${n}</div><div class="t"><i class="${i==2?'me':''}" style="left:0;width:${(v-0.5)/0.4*100}%"></i><span style="left:calc(${(v-0.5)/0.4*100}% + 6px)">${v.toFixed(3)}</span></div></div>`).join('');
+const Y=[{"n": "Kaedren Spivey", "pos": "ST", "age": 17.1, "g_pct_age": 68, "score_pct_age": 39, "mpg_pct_age": 68, "peers": 84, "p2": 0.072, "p2perf": 0.086}, {"n": "Tomo Allen", "pos": "ST", "age": 19.0, "g_pct_age": 70, "score_pct_age": 39, "mpg_pct_age": 43, "peers": 133, "p2": 0.074, "p2perf": 0.102}, {"n": "Rohan Rajagopal", "pos": "CM", "age": 19.1, "g_pct_age": 32, "score_pct_age": 29, "mpg_pct_age": 65, "peers": 133, "p2": 0.067, "p2perf": 0.076}, {"n": "Edwyn Mendoza", "pos": "CM", "age": 20.2, "g_pct_age": 35, "score_pct_age": 51, "mpg_pct_age": 60, "peers": 110, "p2": 0.077, "p2perf": 0.136}, {"n": "Jermaine Spivey", "pos": "ST", "age": 20.4, "g_pct_age": 70, "score_pct_age": 5, "mpg_pct_age": 0, "peers": 111, "p2": 0.011, "p2perf": 0.018}, {"n": "Martin Kwende Jr.", "pos": "FB", "age": 20.6, "g_pct_age": 32, "score_pct_age": 6, "mpg_pct_age": 7, "peers": 109, "p2": 0.037, "p2perf": 0.028}, {"n": "Julian Donnery", "pos": "W", "age": 21.0, "g_pct_age": 85, "score_pct_age": 52, "mpg_pct_age": 29, "peers": 116, "p2": 0.122, "p2perf": 0.169}];
+document.getElementById('young').innerHTML=Y.map(r=>`<div class="hb" style="padding:6px 0"><div>${esc(r.n)}<small style="display:block;color:var(--mut);font-size:13px">${esc(r.pos)}, age ${Math.floor(r.age)}</small></div><div><div class="t"><div class="z"></div><i class="me" style="left:0;width:${r.g_pct_age*0.85}%"></i><span style="left:calc(${r.g_pct_age*0.85}% + 6px)">${r.g_pct_age}</span></div><div class="t" style="margin-top:3px"><div class="z"></div><i class="pos" style="left:0;width:${r.mpg_pct_age*0.85}%"></i><span style="left:calc(${r.mpg_pct_age*0.85}% + 6px)">${r.mpg_pct_age}</span></div></div></div>`).join('');
+}
+</script>
+</body></html>

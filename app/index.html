@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quakes II Analysis Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="assets/logo.png" alt="" class="logo" onerror="this.style.display='none'">
+    <div>
+      <div class="brand-t">Quakes II Analysis Hub</div>
+      <div class="brand-s" id="brandSub">MLS NEXT Pro</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button id="navTeam" class="navbtn on" data-view="team">Team</button>
+    <button id="navRoster" class="navbtn" data-view="roster">Roster</button>
+  </nav>
+  <div class="season" id="seasonPill">2026</div>
+</header>
+
+<main>
+  <section id="viewTeam" class="view"></section>
+  <section id="viewRoster" class="view hidden">
+    <aside class="list">
+      <input id="search" type="search" placeholder="Search players" autocomplete="off">
+      <div class="chips" id="posFilter"></div>
+      <div id="playerList"></div>
+    </aside>
+    <div class="profile" id="profile"></div>
+  </section>
+</main>
+
+<footer class="foot">Data: American Soccer Analysis public API (MLS NEXT Pro, MLS). Independent analysis, not affiliated with the club. Built by Tillman Rexrode.</footer>
+
+<div id="tip" class="tip"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
