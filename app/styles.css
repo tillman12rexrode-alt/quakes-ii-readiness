@@ -39,7 +39,7 @@ main{padding:16px max(16px,2vw) 8px}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr);gap:14px;margin-bottom:14px}
 @media(max-width:900px){.hero{grid-template-columns:1fr}}
 .club{background:radial-gradient(120% 140% at 0% 0%,#123a6b,#0c1a2c 55%,#0a0f17);border:1px solid #1f3d63;border-radius:12px;padding:20px;display:flex;gap:18px;align-items:center}
-.club img{height:110px}
+.club img{height:110px;width:auto;flex:none;object-fit:contain}
 .club h1{margin:0;font:700 40px/1 var(--hd);text-transform:uppercase}
 .club .rec{display:flex;gap:16px;margin-top:12px}
 .club .rec div{font:700 30px/1 var(--hd)}.club .rec small{display:block;font:500 12px Inter;color:var(--mut);margin-top:2px}
@@ -197,3 +197,22 @@ details.more summary{cursor:pointer;color:var(--blue2);font-weight:600;padding:6
   main{padding:0}
   .report{max-width:none;border-radius:0;padding:0}
 }
+
+/* pros / cons */
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+@media(max-width:760px){.pc{grid-template-columns:1fr}}
+.pc-h{font:700 20px/1 var(--hd);text-transform:uppercase;letter-spacing:.8px;color:#fff;padding:9px 14px;border-radius:6px;margin-bottom:10px}
+.pc-h.g{background:#1f9d5c}.pc-h.r{background:#c9303a}
+.pc-item{padding:10px 2px 12px;border-bottom:1px solid #e3e8ef}
+.pc-item:last-child{border-bottom:0}
+.pc-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pc-top b{font-size:14px;color:#0b1d33}
+.pc-val{font:700 16px/1 var(--hd);color:#0b1d33;white-space:nowrap}
+.pc-val small{font:500 12px Inter;color:#6b7787}
+.pc-bar{position:relative;height:8px;background:#e6ebf2;border-radius:4px;margin:7px 40px 6px 0}
+.pc-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.pc-bar i.g{background:#1f9d5c}.pc-bar i.r{background:#c9303a}
+.pc-bar span{position:absolute;right:-40px;top:-5px;font:700 13px/1 var(--hd);color:#5b6878;width:34px;text-align:right}
+.pc-item p{margin:0;font-size:13px;color:#3d4a5c}
+.pc-item em{font-style:normal;color:#9a5b00;font-weight:600}
+.report .res{color:#fff}
